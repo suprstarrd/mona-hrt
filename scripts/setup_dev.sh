@@ -57,7 +57,10 @@ fi
 export PATH="$PATH:$PUB_CACHE_BIN"
 
 echo -e "\nConfiguring project to use the correct Flutter SDK..."
-fvm use 3.47.4
+FLUTTER_VERSION=$(cat .fvmrc)
+FLUTTER_VERSION=${FLUTTER_VERSION#*\": \"}
+FLUTTER_VERSION=${FLUTTER_VERSION:0:-3}
+fvm use $FLUTTER_VERSION
 
 echo -e "\nFetching the latest dependencies..."
 fvm flutter pub get

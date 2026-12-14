@@ -85,8 +85,37 @@ if($currentPath.Split(";") -contains $PUB_CACHE_BIN) {
     Write-Host "`nPub cache folder added to user path !" -ForegroundColor Green;
 }
 
+# SPDX-SnippetBegin
+# SPDX-License-Identifier: CC-BY-SA-3.0
+# SPDX-SnippetCopyrightText: 2015 Geoff <https://stackoverflow.com/users/300879/geoff>
+# SPDX-SnippetCopyrightText: 2016 Sergey B. Hizof <https://stackoverflow.com/users/sergey-b-hizof>
+# Source - https://stackoverflow.com/revisions/29689642/3
+# License - https://creativecommons.org/licenses/by-sa/3.0/
+# Posted by Geoff, and modified by Sergey B. Hizof. See post 'Timeline' for change history
+function ConvertFrom-Json20([object] $item){
+    # SPDX-SnippetBegin
+    # SPDX-License-Identifier: Apache-2.0
+    # SPDX-SnippetCopyrightText: 2016 NimishaS <nimisha.sharad@clogeny.com>
+    # Source - https://github.com/chef-partners/azure-chef-extension/commit/f03ac7388a2b0233a4fe09a531cb056077ab0ebe
+    reg add hklm\software\microsoft\.netframework /v OnlyUseLatestCLR /t REG_DWORD /d 1 /f
+    reg add hklm\software\wow6432node\microsoft\.netframework /v OnlyUseLatestCLR /t REG_DWORD /d 1 /f
+    # SPDX-SnippetEnd
+
+    add-type -assembly system.web.extensions
+    $ps_js=new-object system.web.script.serialization.javascriptSerializer 
+
+    #The comma operator is the array construction operator in PowerShell
+    return ,$ps_js.DeserializeObject($item)
+}
+# SPDX-SnippetEnd
+
+if (Get-Command ConvertFrom-Json -errorAction SilentlyContinue) {
+    $FLUTTER_VERSION = Get-Content -Path .fvmrc | ConvertFrom-Json20;
+} else {
+    $FLUTTER_VERSION = Get-Content -Path .fvmrc | ConvertFrom-Json;
+}
 Write-Host "`nConfiguring project to use the correct Flutter SDK...`n" -ForegroundColor Magenta;
-& fvm use 3.47.4;
+& fvm use $FLUTTER_VERSION.flutter;
 
 Write-Host "`nFetching the latest dependencies...`n" -ForegroundColor Magenta;
 & fvm flutter pub get;

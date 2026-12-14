@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Alice Boars "VirtualFreeEx" <contact@ffi.lol>
 #
-# SPDX-LicenseIdentifier: AGPL-3.0-only
+# SPDX-License-Identifier: AGPL-3.0-only
 
 # SPDX-SnippetBegin
 # SPDX-License-Identifier: MIT

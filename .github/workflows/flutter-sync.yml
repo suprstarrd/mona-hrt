@@ -1,0 +1,67 @@
+# SPDX-FileCopyrightText: 2026 Sienna "suprstarrd" M. <business@suprstarrd.com>
+#
+# SPDX-License-Identifier: AGPL-3.0-only AND LicenseRef-Proxy AND LicenseRef-Digital-storefront-exception-1.2
+
+name: Sync Flutter
+
+on:
+  push:
+    branches-ignore: [main]
+  workflow_dispatch:
+
+jobs:
+  flutter-sync:
+    name: Sync Flutter
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        with:
+          ref: ${{ github.head_ref }}
+          submodules: 'recursive'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install Dart SDK
+        uses: dart-lang/setup-dart@2286a0c042b44434fe26d292bbce8d34f7ec662b # v1.8.2
+      - name: Install Flutter
+        run: |
+          dart pub global activate fvm
+          FLUTTER_VERSION=$(cat .fvmrc)
+          FLUTTER_VERSION=${FLUTTER_VERSION#*\": \"}
+          FLUTTER_VERSION=${FLUTTER_VERSION:0:-3}
+          fvm use $FLUTTER_VERSION
+      - name: Attempt to sync .fvmrc
+        id: dependencies-fetch
+        continue-on-error: true
+        run: |
+          fvm flutter pub get > _out.txt 2>&1
+      - name: Upgrade Flutter
+        if: steps.dependencies-fetch.outcome == 'failure'
+        run: |
+          FLUTTER_VERSION=$(cat _out.txt)
+          FLUTTER_VERSION=${FLUTTER_VERSION#*"version: "}
+          FLUTTER_VERSION=${FLUTTER_VERSION%. *}
+          fvm use $FLUTTER_VERSION
+          fvm flutter pub get
+      - name: Cleanup
+        run: |
+          rm -rf _out.txt
+      - name: Sync Flutter submodule
+        run: |
+          fvm flutter --version > _out.txt
+          FLUTTER_COMMIT=$(cat _out.txt)
+          rm -rf _out.txt
+          FLUTTER_COMMIT=${FLUTTER_COMMIT#*"Framework • revision "}
+          FLUTTER_COMMIT_TAIL=${FLUTTER_COMMIT#* }
+          FLUTTER_COMMIT=${FLUTTER_COMMIT% $FLUTTER_COMMIT_TAIL}
+          git -C .flutter pull
+          git -C .flutter checkout $FLUTTER_COMMIT
+      - name: Commit and push
+        continue-on-error: true
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add .fvmrc
+          git add pubspec.yaml
+          git add pubspec.lock
+          git add .flutter
+          git commit -s -m "chore: sync Flutter version" || exit 0
+          git push || exit 0
