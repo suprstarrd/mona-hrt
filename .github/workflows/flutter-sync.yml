@@ -53,6 +53,7 @@ jobs:
           FLUTTER_COMMIT_TAIL=${FLUTTER_COMMIT#* }
           FLUTTER_COMMIT=${FLUTTER_COMMIT% $FLUTTER_COMMIT_TAIL}
           git -C .flutter remote update
+          git -C .flutter checkout tags/$FLUTTER_VERSION
           git -C .flutter checkout $FLUTTER_COMMIT
       - name: Commit and push
         continue-on-error: true
